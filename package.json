@@ -1,0 +1,15 @@
+{
+  "name": "jarvis",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A personal assistant you text over iMessage, running on your own Mac.",
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "usage": "tsx usage-alert.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "bash tests/run.sh"
+  },
+  "dependencies": { "dotenv": "^17.4.2" },
+  "devDependencies": { "@types/node": "^26.1.0", "tsx": "^4.23.0", "typescript": "^6.0.3" }
+}

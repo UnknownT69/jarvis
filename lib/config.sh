@@ -18,6 +18,8 @@ CHAT_DB="${CHAT_DB:-$HOME/Library/Messages/chat.db}"
 STATE="$JARVIS_HOME/state"
 LOGS="$JARVIS_HOME/logs"
 SPOOL="$STATE/voice"
+APPROVAL_MINUTES="${APPROVAL_MINUTES:-10}"  # how long a yes stays open
+export OWNER_NUMBER OWNER_HANDLES APPROVAL_MINUTES
 EVENTS="$LOGS/events.log"
 PANE_LOG="$LOGS/pane.log"
 mkdir -p "$STATE" "$LOGS" "$SPOOL"
@@ -63,8 +65,10 @@ find_claude() {
 
 # Sends an iMessage to the owner without Claude, so it still works when
 # Claude is the thing that's down. Text goes in as an argument, never as code.
+# The signature stops Jarvis reading its own texts back as yours.
 alert_owner() {
-  osascript - "$OWNER_NUMBER" "$1" >> "$EVENTS" 2>&1 <<'APPLESCRIPT'
+  osascript - "$OWNER_NUMBER" "$1
+Sent by Jarvis" >> "$EVENTS" 2>&1 <<'APPLESCRIPT'
 on run argv
   tell application "Messages"
     set svc to 1st account whose service type = iMessage

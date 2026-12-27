@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.1.0
+
+- Messaging someone else now needs a yes that Claude can't fake or skip. The script asks, checks the code and sends. Claude can only make the request.
+- Claude no longer runs with `--dangerously-skip-permissions`. It gets a short list of tools, with no command line and no file editing.
+- Won't start if anyone but the owner is on the iMessage plugin's access list.
+- Fixes Jarvis reading its own replies as new messages when you text yourself.
+- Ignores SMS, because the sender can be faked.
+
+If you're updating: pull the new files, then run `bash install.sh` again.
+
 ## 1.0.0
 
 First public version. Changes from the one I'd been running at home:

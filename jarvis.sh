@@ -7,6 +7,8 @@
 . "$(dirname "$0")/lib/config.sh"
 
 PROMPT="Check for new iMessages from me and reply as Jarvis. Reply using the full chat GUID form, never a bare handle. Ignore everyone else."
+# Claude has no clock of its own in this session.
+with_time() { printf '%s (It is %s.)' "$1" "$(date '+%A %d %B %Y, %H:%M %Z')"; }
 
 started_at=0        # when Claude was last launched
 failures=0          # failed launches in a row
@@ -15,6 +17,7 @@ pending=""          # prompt still waiting for a reply
 pending_since=0
 pending_out=0       # newest reply when the prompt was sent
 retried=0
+catchup=0           # look for anything missed while Claude was away
 last_blind=0
 last_usage=$(date +%s)
 in_id="" ; out_id=0
@@ -32,7 +35,7 @@ claude_running() {
 # would land in a shell and run as a command.
 type_prompt() {
   claude_running || return 1
-  tmux send-keys -t "$SESSION" -l -- "$1"
+  tmux send-keys -t "$SESSION" -l -- "$(with_time "$1")"
   # Sent together, Enter sometimes gets swallowed.
   sleep 1
   tmux send-keys -t "$SESSION" Enter
@@ -66,16 +69,20 @@ launch_failed() {
 }
 
 launch_claude() {
-  local bin
+  local bin problem
   if ! bin=$(find_claude); then launch_failed "can't find Claude Code on this Mac"; return 1; fi
+  if ! problem=$(node "$JARVIS_HOME/lib/access-check.mjs") || [ -n "$problem" ]; then
+    launch_failed "${problem:-Node is not working}"
+    return 1
+  fi
   fresh_pane
   log "launching $bin"
-  tmux send-keys -t "$SESSION" "'$bin' --model '$JARVIS_MODEL' --dangerously-skip-permissions --channels plugin:imessage@claude-plugins-official" Enter
+  tmux send-keys -t "$SESSION" "'$JARVIS_HOME/run-claude.sh'" Enter
   sleep "$BOOT_WAIT"
   if ! claude_running; then launch_failed "Claude Code closed straight after starting"; return 1; fi
   started_at=$(now)
   # Pick up where the last session left off.
-  if [ -n "$pending" ]; then ask "$pending"; else rm -f "$STATE/nudged"; fi
+  if [ -n "$pending" ]; then ask "$pending"; else catchup=1; fi
 }
 
 ensure_claude() {
@@ -150,12 +157,32 @@ check_messages() {
     return
   fi
   clear_alert blind "Jarvis can read Messages again."
-  [ "$in_id" = "$(cat "$STATE/nudged" 2>/dev/null)" ] && return
-  [ "$in_id" = 0 ] && return
-  if ask "$PROMPT"; then
-    echo "$in_id" > "$STATE/nudged"
-    log "new message ($in_id), asked Claude to reply"
+  local seen
+  seen=$(cat "$STATE/seen" 2>/dev/null)
+  if [ -z "$seen" ]; then
+    seen=$in_id
+    echo "$seen" > "$STATE/seen"
   fi
+  if [ "$in_id" -gt "$seen" ]; then
+    rm -f "$STATE/inbox"
+    tmux run-shell "'$JARVIS_HOME/read-inbox.sh'" >/dev/null 2>&1
+    [ -f "$STATE/inbox" ] || return   # try again next time
+    # Marked as handled first: a crash can lose a yes but never repeat one.
+    echo "$in_id" > "$STATE/seen"
+    # If the reader itself breaks, let Claude look. It can't approve anything.
+    if [ "$(node "$JARVIS_HOME/lib/inbox.mjs" "$STATE/inbox" 2>> "$EVENTS" || echo new)" != "" ]; then
+      log "new message ($in_id)"
+      catchup=1
+    fi
+    rm -f "$STATE/inbox"
+  fi
+  [ $catchup = 1 ] && [ "$in_id" != 0 ] && ask "$PROMPT" && catchup=0
+}
+
+# Claude can only ask to message someone. This is where you get asked.
+check_outbox() {
+  [ -f "$STATE/outbox/proposal.json" ] || return
+  log "$(node "$JARVIS_HOME/lib/outbox.mjs" 2>&1 | tail -1)"
 }
 
 # Claude can be running but stuck, usually on the iMessage plugin.
@@ -211,6 +238,7 @@ while true; do
     check_limit
     check_messages
     check_voice
+    check_outbox
     check_stuck
   fi
   check_usage

@@ -2,7 +2,7 @@
 
 Jarvis is an AI assistant you text over iMessage. This gets it running on your own Mac. You'll copy and paste a few lines into Terminal.
 
-**Read this first.** Jarvis runs Claude Code with full control of the Mac it's on, and it won't stop to ask permission. Use a spare Mac if you have one, and don't put it on a work computer.
+**Read this first.** Jarvis reads your chat with it and can open web pages by itself. It can't run commands or change files, and it can't message anyone else without your yes. Don't put it on a work computer, and don't text it passwords.
 
 ## What you need
 
@@ -62,16 +62,16 @@ Quit Terminal and open it again.
 ## 5. Connect Claude to iMessage
 
 ```bash
-cd ~/jarvis && claude --dangerously-skip-permissions
+cd ~/jarvis && claude
 ```
 
-Sign in when it asks. It'll show a warning about running without permission checks. Accept it only if you're happy with that. Then type:
+Sign in when it asks, and say you trust the folder. Then type:
 
 ```
 /plugin install imessage@claude-plugins-official
 ```
 
-Choose user scope. If you'll text from a different number or Apple ID to the one this Mac uses, add it, using your own number:
+Choose user scope. If you'll text from a different number or Apple ID to the one this Mac uses, add it. Only ever add your own:
 
 ```
 /imessage:access allow +447700900000
@@ -88,6 +88,10 @@ bash install.sh
 If something's missing, it tells you what. Otherwise wait a minute, then text yourself "what can you do?" The first time it replies, your Mac may ask if it can control Messages. Click OK.
 
 From now on it starts by itself when you log in.
+
+## Ask it to message someone
+
+Text it something like "tell +447700900111 I'm running late". It texts you the exact message and a code. Reply `YES` and the code to send it, or `NO` and the code to cancel.
 
 ## If it doesn't reply
 

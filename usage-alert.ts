@@ -97,7 +97,7 @@ const alerted = existsSync(ALERTED) && readFileSync(ALERTED, "utf8").trim() === 
 console.log(`${today} calls=${calls} $${usd.toFixed(2)} of $${threshold}`);
 
 if (usd >= threshold && !alerted) {
-  const text = `Jarvis: today's Claude usage has reached $${usd.toFixed(2)} at API prices. Your limit is $${threshold}. I'll only say this once today.`;
+  const text = `Jarvis: today's Claude usage has reached $${usd.toFixed(2)} at API prices. Your limit is $${threshold}. I'll only say this once today.\nSent by Jarvis`;
   const script = `on run argv
   tell application "Messages"
     set svc to 1st account whose service type = iMessage

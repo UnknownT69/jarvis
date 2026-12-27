@@ -13,7 +13,7 @@ if sqlite3 -readonly -separator ' ' "$CHAT_DB" "
   SELECT
     (SELECT COALESCE(MAX(m.ROWID), 0) FROM message m
        JOIN handle h ON h.ROWID = m.handle_id
-      WHERE m.is_from_me = 0 $audio AND h.id IN ($handles)),
+      WHERE m.is_from_me = 0 $audio AND m.service = 'iMessage' AND h.id IN ($handles)),
     (SELECT COALESCE(MAX(m.ROWID), 0) FROM message m
        JOIN chat_message_join cmj ON cmj.message_id = m.ROWID
        JOIN chat c ON c.ROWID = cmj.chat_id

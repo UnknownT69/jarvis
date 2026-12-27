@@ -95,4 +95,4 @@ Know the limits before you run it:
 - Look up names, so "text Mum" works
 - A `status` text that says how long it's been up and what today cost
 
-MIT licence.
+I built this with Claude Code. MIT licence.

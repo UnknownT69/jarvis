@@ -99,13 +99,9 @@ Text it something like "tell +447700900111 I'm running late". It texts you the e
 
 If you choose always, it still texts you what it sent. Text `ASK FIRST` whenever you want to go back to approving.
 
-To use names, make a contacts file and put your people in it:
+You can use names too, such as "tell Mum I'm running late". Jarvis looks them up in your Mac's Contacts app. The first time, your Mac asks if that's OK, so do it once while you're sitting at it.
 
-```bash
-cd ~/jarvis && cp contacts.example.txt contacts.txt && open -e contacts.txt
-```
-
-Then "tell Mum I'm running late" works.
+Two settings in `.env` control this. `COUNTRY_CODE` should be yours, such as `+44`. Set `MAC_CONTACTS` to `"0"` if you'd rather Jarvis stayed out of Contacts.
 
 ## Check on it
 

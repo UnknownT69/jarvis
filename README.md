@@ -64,7 +64,9 @@ The iMessage plugin is part of Claude Code's [channels](https://code.claude.com/
 
 ## Messaging someone else
 
-I can use names. They come from `contacts.txt`, which I fill in myself (copy `contacts.example.txt`). Claude can't open that file. It passes on the name I used, and a script looks up the number. If two people share a name, it asks.
+I can use names. A script looks them up in the Mac's Contacts app, after macOS has asked me to allow it. Claude can't open my contacts: it passes on the name I used, and the number only goes to me, in the approval text. If two people match, or someone has two mobiles, it asks.
+
+Nicknames can go in `contacts.txt` (copy `contacts.example.txt`), which is checked first. To keep Jarvis out of Contacts, set `MAC_CONTACTS="0"` and use only that file.
 
 Claude can't send a message to anyone but me. It can only ask, with a tool that writes the request down. Then the script, not Claude, texts me:
 

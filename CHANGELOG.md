@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.3.0
+
+- Finds people in your Mac's Contacts app, so you don't have to type them into a file. Your Mac asks for permission the first time. It looks for a full name, first name or nickname.
+- Claude still can't open your contacts. It passes on the name, and a script finds the number.
+- If two people match, or someone has two mobile numbers, it asks you which. It doesn't guess.
+- `COUNTRY_CODE` in `.env` lets it use numbers saved like 07700 900111.
+
+If you're updating: add `MAC_CONTACTS="1"` and `COUNTRY_CODE="+44"` (or yours) to `.env`, pull the new files, then run `bash install.sh` again.
+
 ## 1.2.0
 
 - Text `status` to see how long it's been up, what today cost and whether a message is waiting for your yes. It doesn't use Claude, so it's free and works at a usage limit.

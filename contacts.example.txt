@@ -1,3 +1,6 @@
+# Optional. Jarvis can use your Mac's Contacts app instead (MAC_CONTACTS in .env).
+# Use this for nicknames, or if you'd rather not share Contacts. It's checked first.
+#
 # Copy to contacts.txt and put in the people you message.
 # One per line: the name you'll use, then their number or Apple ID email.
 # contacts.txt is ignored by git, so it stays on your Mac.

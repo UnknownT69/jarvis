@@ -10,7 +10,10 @@ gcc -o "$T/claude" "$SRC/tests/fake-claude.c" || exit 1
 trap 'kill $PID 2>/dev/null; tmux kill-server 2>/dev/null; rm -rf "$T"' EXIT
 
 stub() { printf '#!/bin/bash\n%s\n' "$2" > "$B/$1"; chmod +x "$B/$1"; }
-stub osascript 'cat >/dev/null; printf "%s <- %s\n" "$2" "$3" >> "$HOME/texts"'
+stub osascript 'cat >/dev/null
+if [ "$2" = contacts ]; then echo "$3" >> "$HOME/asked"; [ -f "$HOME/book-off" ] && exit 1
+  f="$HOME/book/$(echo "$3" | tr A-Z a-z)"; [ -f "$f" ] && cat "$f"; exit 0; fi
+printf "%s <- %s\n" "$2" "$3" >> "$HOME/texts"'
 stub afconvert 'cp "${@: -2:1}" "${@: -1}"'
 stub whisper 'while [ "$1" != -f ]; do shift; done; cat "$2"'
 stub caffeinate 'exit 0'
@@ -22,6 +25,8 @@ OWNER_HANDLES="+447700900000 me@example.com"
 CHAT_DB="$DB"
 WHISPER_BIN="$B/whisper"
 WHISPER_MODEL="none"
+MAC_CONTACTS=1
+COUNTRY_CODE="+44"
 POLL_SECONDS=1
 BOOT_WAIT=1
 RETRY_BASE=1
@@ -102,7 +107,7 @@ check "says when it can read them again" "$(texts 'can read Messages again')" 1
 FRIEND=+447700900111
 propose() { # person, words
   printf '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"propose_message","arguments":{"to":"%s","text":"%s"}}}\n' "$1" "$2" |
-    OWNER_HANDLES="+447700900000 me@example.com" node "$APP/lib/propose-server.mjs"; }
+    OWNER_HANDLES="+447700900000 me@example.com" MAC_CONTACTS=${MC-1} COUNTRY_CODE=+44 PATH="$B:$PATH" node "$APP/lib/propose-server.mjs"; }
 ask_and_wait() { # words. Sets CODE
   propose "$FRIEND" "$1" >/dev/null
   until_true 10 "[ \"\$(texts '^$1\$')\" -ge 1 ]"; sleep 1
@@ -204,7 +209,33 @@ check "asks again after 10 in an hour" "$(sent 'Eleventh')" 0
 msg 75 1 0 'ask first'; until_true 8 '[ "$(texts "before every message again")" -ge 1 ]'
 check "ask first on its own clears everyone" "$(always 900)" 0
 
-# 11. What Claude is allowed to do
+# 11. The Contacts app
+mkdir -p "$HOME/book"; person() { printf "$2" > "$HOME/book/$1"; }
+person nadia 'P\tNadia Ali\nN\t_$!<Home>!$_\t020 7946 0999\nN\t_$!<Mobile>!$_\t07700 900444\n'
+person omar 'P\tOmar A\nN\tmobile\t+447700900555\nP\tOmar B\nN\tmobile\t+447700900666\n'
+person twophones 'P\tTwo Phones\nN\tmobile\t+447700900777\nN\tiPhone\t+447700900888\n'
+person ed 'P\tEd\nE\thome\ted@example.com\n'
+person nonumber 'P\tNo Number\n'
+NADIA=+447700900444
+answer=$(propose Nadia 'Lunch at 1?'); until_true 8 '[ "$(texts "^Lunch at 1?\$")" -ge 1 ]'; sleep 1
+check "finds a name in Contacts, picks the mobile, adds the country code" "$(texts "send this to Nadia Ali ($NADIA)")" 1
+check "Claude isn't told the number" "$(echo "$answer" | grep -c 900444)" 0
+CODE=$(sed -n 's/.*YES \([0-9]\{4\}\).*/\1/p' "$HOME/texts" | tail -1)
+check "still asks me first" "$(grep -c "^$NADIA <- " "$HOME/texts")" 0
+msg 80 1 0 "always $CODE"; until_true 8 '[ "$(grep -c "^$NADIA <- Lunch" "$HOME/texts")" -ge 1 ]'; sleep 1
+msg 81 1 0 'status'; until_true 8 '[ "$(texts "Not asking first for: Nadia Ali")" -ge 1 ]'
+check "status shows her by name" "$(texts "Not asking first for: Nadia Ali ($NADIA)")" 1
+msg 82 1 0 'ask first Nadia'; until_true 8 '[ "$(texts "before messaging Nadia Ali")" -ge 1 ]'
+check "ask first works by name too" "$(always 900444)" 0
+check "two people with that name: asks which" "$(refused Omar hi)" 1
+check "one person with two mobiles: asks which" "$(refused twophones hi)" 1
+check "nobody by that name, or no number: asks" "$(refused Zed hi)$(refused nonumber hi)" 11
+check "uses an email if there's no number" "$(refused Ed hi)" 0
+: > "$HOME/asked"; refused Mum hi >/dev/null; check "contacts.txt is checked first" "$(wc -l < "$HOME/asked" | tr -d ' ')" 0
+check "stays out of Contacts when it's switched off" "$(MC=0 refused Nadia hi)/$(wc -l < "$HOME/asked" | tr -d ' ')" 1/0
+touch "$HOME/book-off"; check "no permission yet: says so" "$(propose Nadia hi | grep -c "couldn't open Contacts")" 1
+
+# 12. What Claude is allowed to do
 check "never starts with permissions skipped" "$(grep -c 'dangerously\|bypass' "$HOME/args")" 0
 check "starts in the mode that refuses anything unlisted" "$(grep -A1 -- '--permission-mode' "$HOME/args" | tail -1)" dontAsk
 check "only three built-in tools" "$(grep -A1 -- '^--tools' "$HOME/args" | tail -1)" "WebSearch,WebFetch,Read"

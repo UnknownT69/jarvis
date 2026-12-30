@@ -19,7 +19,8 @@ node -e '
   const [home, state] = process.argv.slice(1);
   const node = process.execPath;
   writeFileSync(state + "/mcp.json", JSON.stringify({ mcpServers: { jarvis: {
-    command: node, args: [home + "/lib/propose-server.mjs"], env: { OWNER_HANDLES: process.env.OWNER_HANDLES } } } }));
+    command: node, args: [home + "/lib/propose-server.mjs"], env: { OWNER_HANDLES: process.env.OWNER_HANDLES,
+      MAC_CONTACTS: process.env.MAC_CONTACTS, COUNTRY_CODE: process.env.COUNTRY_CODE, PATH: process.env.PATH } } } }));
   writeFileSync(state + "/settings.json", JSON.stringify({
     permissions: { deny: ["Read(./.env)", "Read(./contacts.txt)", "Read(./state/**)", "Read(./logs/**)", "Read(~/.ssh/**)", "Read(~/.claude/**)"] },
     hooks: { PreToolUse: [{ matcher: "*", hooks: [{ type: "command",

@@ -91,7 +91,25 @@ From now on it starts by itself when you log in.
 
 ## Ask it to message someone
 
-Text it something like "tell +447700900111 I'm running late". It texts you the exact message and a code. Reply `YES` and the code to send it, or `NO` and the code to cancel.
+Text it something like "tell +447700900111 I'm running late". It texts you the exact message and a code. Reply with one of these and the code:
+
+- `YES` sends it this once
+- `ALWAYS` sends it and stops asking for that person
+- `NO` cancels it
+
+If you choose always, it still texts you what it sent. Text `ASK FIRST` whenever you want to go back to approving.
+
+To use names, make a contacts file and put your people in it:
+
+```bash
+cd ~/jarvis && cp contacts.example.txt contacts.txt && open -e contacts.txt
+```
+
+Then "tell Mum I'm running late" works.
+
+## Check on it
+
+Text it `status`. It tells you how long it's been running and what today cost.
 
 ## If it doesn't reply
 

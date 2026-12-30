@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.2.0
+
+- Text `status` to see how long it's been up, what today cost and whether a message is waiting for your yes. It doesn't use Claude, so it's free and works at a usage limit.
+- Message people by name. Put them in `contacts.txt`, then "tell Mum I'm running late" works. You still approve every message, and you're shown the number as well as the name.
+- Approve once or always. When Jarvis asks, reply `YES` and the code for that message, or `ALWAYS` and the code to stop it asking for that person. It still texts you what it sent. Text `ASK FIRST` to go back to approving everyone, or `ASK FIRST Mum` for one person.
+- After 10 automatic messages in an hour it starts asking again, in case something's gone wrong.
+- The approval text now shows the real time limit if you've changed `APPROVAL_MINUTES`. Before, it always said 10 minutes.
+- Newer versions of the GitHub actions that run the tests.
+
+If you're updating: pull the new files, then run `bash install.sh` again.
+
 ## 1.1.0
 
 - Messaging someone else now needs a yes that Claude can't fake or skip. The script asks, checks the code and sends. Claude can only make the request.

@@ -1,5 +1,6 @@
 node_modules/
 .env
+contacts.txt
 state/
 logs/
 *.log

@@ -1,0 +1,6 @@
+# Copy to contacts.txt and put in the people you message.
+# One per line: the name you'll use, then their number or Apple ID email.
+# contacts.txt is ignored by git, so it stays on your Mac.
+
+Mum = +447700900111
+Sam from work = sam@example.com

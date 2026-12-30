@@ -81,6 +81,7 @@ launch_claude() {
   sleep "$BOOT_WAIT"
   if ! claude_running; then launch_failed "Claude Code closed straight after starting"; return 1; fi
   started_at=$(now)
+  echo "$started_at" > "$STATE/claude_started_at"   # for "status"
   # Pick up where the last session left off.
   if [ -n "$pending" ]; then ask "$pending"; else catchup=1; fi
 }
@@ -232,6 +233,7 @@ fi
 
 command -v caffeinate >/dev/null && caffeinate -dimsu -w $$ &
 log "jarvis started"
+now > "$STATE/started_at"
 
 while true; do
   if ensure_claude; then

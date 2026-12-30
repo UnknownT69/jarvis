@@ -21,7 +21,7 @@ node -e '
   writeFileSync(state + "/mcp.json", JSON.stringify({ mcpServers: { jarvis: {
     command: node, args: [home + "/lib/propose-server.mjs"], env: { OWNER_HANDLES: process.env.OWNER_HANDLES } } } }));
   writeFileSync(state + "/settings.json", JSON.stringify({
-    permissions: { deny: ["Read(./.env)", "Read(./state/**)", "Read(./logs/**)", "Read(~/.ssh/**)", "Read(~/.claude/**)"] },
+    permissions: { deny: ["Read(./.env)", "Read(./contacts.txt)", "Read(./state/**)", "Read(./logs/**)", "Read(~/.ssh/**)", "Read(~/.claude/**)"] },
     hooks: { PreToolUse: [{ matcher: "*", hooks: [{ type: "command",
       command: JSON.stringify(node) + " " + JSON.stringify(home + "/lib/guard.mjs") }] }] } }));
 ' "$JARVIS_HOME" "$STATE" || exit 1

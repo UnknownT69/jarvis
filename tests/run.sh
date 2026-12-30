@@ -155,7 +155,56 @@ check "refuses a bad number" "$(refused '07700 900111; rm -rf x' hi)" 1
 check "refuses hidden characters" "$(refused $FRIEND 'hi \u202egnp')" 1
 check "refuses an empty message" "$(refused $FRIEND ' ')" 1
 
-# 9. What Claude is allowed to do
+# 9. Names and status
+cat > "$APP/contacts.txt" <<X
+# a comment = ignored
+Mum = +44 7700 900111
+Sam = +447700900222
+sam = +447700900333
+Broken = 12
+X
+propose ' mum ' 'Home by 7' >/dev/null; until_true 10 '[ "$(texts "^Home by 7\$")" -ge 1 ]'; sleep 1
+check "a name is looked up, and I'm shown the number too" "$(texts "send this to Mum ($FRIEND)")" 1
+CODE=$(sed -n 's/.*YES \([0-9]\{4\}\).*/\1/p' "$HOME/texts" | tail -1)
+n=$(heard 'Check for new'); echo "$(date +%F)  calls=7  \$1.23" > "$APP/logs/usage-daily.log"
+msg 60 1 0 'Status?'; until_true 8 '[ "$(texts "has been up for")" -ge 1 ]'; sleep 2
+check "status says it's up, what today cost and what's waiting" \
+  "$(texts 'has been up for')/$(texts 'Today: \$1.23')/$(texts 'Waiting for your yes: a message to Mum')" 1/1/1
+check "and doesn't use Claude" "$(( $(heard 'Check for new') - n ))" 0
+msg 61 2 0 'status'; sleep 3
+check "nobody else can ask for it" "$(texts 'has been up for')" 1
+check "still needs my yes" "$(sent 'Home by 7')" 0
+msg 62 1 0 "yes $CODE"; until_true 8 '[ "$(sent "Home by 7")" -ge 1 ]'
+check "then it goes to the right number" "$(sent 'Home by 7')" 1
+check "won't guess a name it doesn't know" "$(refused Dave hi)" 1
+check "won't pick between two people with one name" "$(refused Sam hi)" 1
+check "refuses a name with a bad number" "$(refused Broken hi)" 1
+
+# 10. Always, and back again
+always() { cat "$APP/state/trusted.json" 2>/dev/null | grep -c "$1"; }
+ask_and_wait 'Always one'
+check "gives me the choices when it asks" "$(texts "^YES $CODE - ")$(texts "^ALWAYS $CODE - ")$(texts "^NO $CODE - ")" 111
+msg 70 2 0 "always $CODE"; msg 71 1 0 "always $(other "$CODE")"; sleep 3
+check "always needs me and the right code" "$(sent 'Always one')$(always 900111)" 00
+msg 72 1 0 "Always $CODE"; until_true 8 '[ "$(sent "Always one")" -ge 1 ]'; sleep 1
+check "always sends it and remembers the person" "$(sent 'Always one')$(always 900111)" 11
+propose "$FRIEND" 'Always two' >/dev/null; until_true 8 '[ "$(sent "Always two")" -ge 1 ]'; sleep 1
+check "the next one goes without asking, and I'm told" "$(sent 'Always two')/$(texts 'because you said always')" 1/1
+propose +447700900222 'Not you' >/dev/null; until_true 8 '[ "$(texts "send this to .*900222")" -ge 1 ]'; sleep 1
+check "everyone else still needs my yes" "$(grep -c '^+447700900222 <- ' "$HOME/texts")" 0
+msg 73 2 0 'ask first'; sleep 3; check "nobody else can change it" "$(always 900111)" 1
+n=$(heard 'Check for new'); msg 74 1 0 'Ask first Mum'; until_true 8 '[ "$(texts "before messaging Mum")" -ge 1 ]'; sleep 2
+check "ask first turns approval back on, without using Claude" "$(always 900111)/$(( $(heard 'Check for new') - n ))" 0/0
+propose "$FRIEND" 'Asked again' >/dev/null; until_true 8 '[ "$(texts "^Asked again\$")" -ge 1 ]'; sleep 1
+check "and it really asks again" "$(sent 'Asked again')" 0
+echo "[\"$FRIEND\"]" > "$APP/state/trusted.json"
+node -e 'require("fs").writeFileSync(process.argv[1],JSON.stringify(Array(10).fill(Date.now())))' "$APP/state/outbox/auto-sent.json"
+propose "$FRIEND" 'Eleventh' >/dev/null; until_true 8 '[ "$(texts "^Eleventh\$")" -ge 1 ]'; sleep 1
+check "asks again after 10 in an hour" "$(sent 'Eleventh')" 0
+msg 75 1 0 'ask first'; until_true 8 '[ "$(texts "before every message again")" -ge 1 ]'
+check "ask first on its own clears everyone" "$(always 900)" 0
+
+# 11. What Claude is allowed to do
 check "never starts with permissions skipped" "$(grep -c 'dangerously\|bypass' "$HOME/args")" 0
 check "starts in the mode that refuses anything unlisted" "$(grep -A1 -- '--permission-mode' "$HOME/args" | tail -1)" dontAsk
 check "only three built-in tools" "$(grep -A1 -- '^--tools' "$HOME/args" | tail -1)" "WebSearch,WebFetch,Read"

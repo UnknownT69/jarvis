@@ -16,7 +16,8 @@ flowchart LR
 
 - Answers my texts. Other people's messages are ignored.
 - Understands voice notes. They're turned into text on the Mac with whisper.cpp, and the audio isn't uploaded.
-- Messages someone else when I ask, but only after I approve the exact words with a code.
+- Messages someone else when I ask, but only after I approve the exact words with a code. I can approve once, or always for that person.
+- Answers `status` with how long it's been up and what today cost, without using Claude.
 - Texts me if the day's usage passes a limit I set.
 - Texts me if it breaks, using AppleScript so the alert doesn't depend on Claude.
 
@@ -63,15 +64,27 @@ The iMessage plugin is part of Claude Code's [channels](https://code.claude.com/
 
 ## Messaging someone else
 
+I can use names. They come from `contacts.txt`, which I fill in myself (copy `contacts.example.txt`). Claude can't open that file. It passes on the name I used, and a script looks up the number. If two people share a name, it asks.
+
 Claude can't send a message to anyone but me. It can only ask, with a tool that writes the request down. Then the script, not Claude, texts me:
 
-> Jarvis wants to send this to +447700900111:
+> Jarvis wants to send this to Mum (+447700900111):
 >
 > See you at 6
 >
-> Reply YES 4821 to send it or NO 4821 to cancel. You have 10 minutes.
+> YES 4821 - send it this once<br>
+> ALWAYS 4821 - send it, and don't ask again for this person<br>
+> NO 4821 - don't send it
+>
+> You have 10 minutes.
 
 What goes out is the saved copy of what I was shown. The code works once. A new request needs a new code, five wrong codes cancel it, and a yes only counts from my own iMessage. When you text yourself, Jarvis's messages come back looking like yours, so anything with its signature is ignored. It can't say yes to itself.
+
+### Approve once, or always
+
+`ALWAYS` only covers the person in that message. After that Jarvis messages them without asking, and texts me what it sent each time. `ASK FIRST` switches approval back on for everyone, and `ASK FIRST Mum` for one person. `status` shows who's on the list.
+
+Asking every time is safer. If a web page tricked Claude, "always" would let it message that person before I'd seen the words. So it's never on by default, it can't be turned on for everyone at once, and after 10 automatic messages in an hour it goes back to asking.
 
 ## What Claude can and can't do
 
@@ -83,16 +96,14 @@ Know the limits before you run it:
 - Keep only your own numbers on the iMessage plugin's access list. The plugin can reply to anyone on it without asking. Jarvis won't start if it finds someone else there.
 - Anyone who can use your Mac can change these files. The locks are for Claude, not for them.
 
-`.env`, `state/` and `logs/` are ignored by git. `logs/pane.log` contains your conversations, so don't share it.
+`.env`, `contacts.txt`, `state/` and `logs/` are ignored by git. `logs/pane.log` contains your conversations, so don't share it.
 
 ## Tests
 
-`npm test` runs the real scripts against a made-up Messages database and a fake Claude: crashes, hangs, a missing program, lost access, voice notes meant for someone else, and every way I could think of to send a message without a yes. It needs tmux, sqlite3 and gcc, and never reads your messages.
+`npm test` runs the real scripts against a made-up Messages database and a fake Claude: crashes, hangs, a missing program, lost access, voice notes meant for someone else, and every way I could think of to send a message I haven't allowed. It needs tmux, sqlite3 and gcc, and never reads your messages.
 
 ## Next
 
-- Discord, so it doesn't need a Mac on all day
-- Look up names, so "text Mum" works
-- A `status` text that says how long it's been up and what today cost
+Discord, so it doesn't need a Mac on all day.
 
 I built this with Claude Code. MIT licence.
